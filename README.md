@@ -11,7 +11,7 @@ verified end to end, with a marked path to billing and going live.
 npx skills add revt-eng/revturbine-skills
 ```
 
-`npm create revturbine` installs these for you and points the agent at
+`npx revturbine create` installs these for you and points the agent at
 `revturbine-start-here`. You can also add any single skill:
 
 ```bash
