@@ -182,7 +182,7 @@ the route.
 
 ## Versions
 
-Written against `@revturbine/sdk` 0.18.0 and the CLI at 0.21.22. Each
+Written against `@revturbine/sdk` 0.19.0 and the CLI at 0.21.23. Each
 entry in the rules reference names the SDK version an API needs. Before
 you recommend an API, confirm it exists in the installed package's own
 type declarations; where the installed version is older, the finding is

@@ -2,7 +2,7 @@
 
 *Reference for `revturbine-audit-integration`. Each entry says how to
 detect the pattern, why it matters, and what the intended pattern is.
-Verified against `@revturbine/sdk` 0.18.0 and the CLI at 0.21.22; each
+Verified against `@revturbine/sdk` 0.19.0 and the CLI at 0.21.23; each
 entry names the SDK version an API needs. Confirm every API in the
 installed package's own type declarations before you recommend it.*
 
@@ -113,7 +113,7 @@ wrong screen, an unreported render) is one the components do not have.
   that it reports the render, the click and the dismissal through the
   controller.
 
-**SDK gap to report, not to build around.** As of 0.18.0 there is no
+**SDK gap to report, not to build around.** As of 0.19.0 there is no
 single call that checks an entitlement at a click, shows the offer, and
 resolves with the user's choice. If the app built a "check, show, wait
 for the answer" layer for that, the finding is: use `useGatedAction` and
@@ -166,7 +166,12 @@ answered through the gate.
 
 **Why it matters.** When a placement's trigger names the requested slot,
 only that placement's payloads are considered. When none does, the SDK
-considers every payload whose template and plan match. The slot then
+considers every payload whose template and plan match. From SDK 0.19.0 a
+placement marked `slot_default: true` does not narrow an inline slot on
+its own: when the slot default is the only placement whose trigger names
+the slot, every matching payload still competes, and the default shows
+only when nothing else qualifies. A slot that only a slot default names
+is this finding too. The slot then
 shows whatever ranks first, and when that offer reaches a frequency limit
 the next one takes its place, which can be an offer written for a
 different moment entirely, such as a cancellation offer on a Generate
@@ -201,9 +206,10 @@ Repeat with any capped offer exhausted (see the screen pass, repeat
 clicks).
 
 **Why it matters.** A payload's slot list reads as "this offer shows
-here and nowhere else". **As of SDK 0.18.0 the SDK does not filter
+here and nowhere else". **As of SDK 0.19.0 the SDK does not filter
 candidates by that list.** Only the placement's trigger slot narrows
-them. So the list documents intent without enforcing it, and R3 slots
+them (and, from 0.19.0, not when the only placement naming the slot is
+its slot default; see R3). So the list documents intent without enforcing it, and R3 slots
 receive offers that were never written for them.
 
 **Intended pattern.** Do not rely on the payload's slot list to keep an
@@ -467,7 +473,7 @@ knows, supply it through the user context's `personalization` values or
 the slot's `personalization` prop, so the SDK does the substitution and
 the Playbook stays the one place the wording lives.
 
-**SDK gap to report.** As of 0.18.0 the SDK does not choose a pack for a
+**SDK gap to report.** As of 0.19.0 the SDK does not choose a pack for a
 shortfall or supply tokens for a recommended pack's size and price, the
 amount the user is short, or the credits a plan grants. If the app
 computes those, keep the computation in one function, and report the
