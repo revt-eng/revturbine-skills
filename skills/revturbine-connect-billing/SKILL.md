@@ -218,5 +218,4 @@ test-mode verification — point your human there when they want to read
 rather than be walked through. Stripe's own docs and the Stripe CLI are
 the reference for the Stripe half. Field shapes come from
 `revturbine schema`; command syntax from `revturbine <command> --help`,
-never from memory. For anything else, follow `revturbine-start-here` →
-If you get stuck.
+never from memory. For a product gap, use `revturbine feedback "<message>"` as described in `revturbine-start-here` → If you get stuck.

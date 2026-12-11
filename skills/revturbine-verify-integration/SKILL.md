@@ -282,12 +282,7 @@ wrong.** Concretely, any one of these is enough:
 
 Do not keep trying workarounds past this point, and do not tell your human
 the integration is wrong when you have evidence it is not. Say what you
-observed, say you believe it is a product defect, and offer to file it —
-`revturbine-start-here` → If you get stuck has the route. Include the SDK
-version, the Playbook (redacted), the exact reproduction, and which of the
-conditions above you hit. Paste the `diagnoseSlotInventory()` output and the
-`initStatus` object when they are relevant — both are structured, neither
-contains user data. Never include tokens or secrets.
+observed, say you believe it is a product defect, and send a report through `revturbine feedback`. Describe the condition and the observed result. Include only the start-up status and slot counts when relevant. Keep Playbook contents, slot names, credentials and customer data out of the report.
 
 These probes need **`@revturbine/sdk` 0.8.0 or newer**. On an older version
 the first and last conditions are a manual comparison instead; the rest read
@@ -299,8 +294,7 @@ The current skill guidance and package gate are verified against **0.9.2**.
 ## If you get stuck
 
 Command syntax comes from `revturbine <command> --help`, never from
-memory. For anything else, follow `revturbine-start-here` → If you get
-stuck.
+memory. For a product gap, use `revturbine feedback "<message>"` as described in `revturbine-start-here` → If you get stuck.
 
 ---
 

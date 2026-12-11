@@ -363,5 +363,4 @@ Component props and worked examples are in the docs at
 `https://revturbine.com/docs` (the Component Gallery, and the tutorials
 named in the table above); field shapes come from
 `revturbine schema`; command syntax from `revturbine <command> --help`,
-never from memory. For anything else, follow `revturbine-start-here` →
-If you get stuck.
+never from memory. For a product gap, use `revturbine feedback "<message>"` as described in `revturbine-start-here` → If you get stuck.

@@ -205,5 +205,4 @@ hand-editing a fix under pressure.
 ## If you get stuck
 
 Command syntax comes from `revturbine <command> --help`, never from
-memory. For anything else, follow `revturbine-start-here` → If you get
-stuck.
+memory. For a product gap, use `revturbine feedback "<message>"` as described in `revturbine-start-here` → If you get stuck.

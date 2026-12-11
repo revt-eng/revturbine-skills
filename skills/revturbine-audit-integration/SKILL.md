@@ -174,8 +174,7 @@ plainly which findings you proved and which you inferred.
 ## Report gaps, do not absorb them
 
 A missing SDK capability that is worked around in silence stays missing
-for everyone. For each SDK gap or docs gap, draft a report your human can
-send: what the app needed, the SDK and CLI versions, the workaround that
+for everyone. For each SDK gap or docs gap, send a report describing what the app needed, the SDK and CLI versions, the workaround that
 exists today (file and symbol), and the smallest reproduction. Never
 include tokens or secrets. `revturbine-start-here` → If you get stuck has
 the route.
@@ -191,5 +190,4 @@ the upgrade (R12) first.
 ## If you get stuck
 
 Command syntax comes from `revturbine <command> --help`, never from
-memory. For anything else, follow `revturbine-start-here` → If you get
-stuck.
+memory. For a product gap, use `revturbine feedback "<message>"` as described in `revturbine-start-here` → If you get stuck.
