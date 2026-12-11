@@ -185,6 +185,8 @@ app's own records, not RevTurbine.
 
 ## Existing subscribers who confirm an offer in the billing portal
 
+Ask RevTurbine to enable portal offer attribution for your workspace before testing this flow.
+
 Check that the RevTurbine API you use includes the portal change intent endpoints.
 When an offer sends an existing subscriber to Stripe to change their plan,
 the app still creates its own billing portal session.
