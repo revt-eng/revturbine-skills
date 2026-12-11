@@ -322,11 +322,13 @@ return, report the purchase: `convert(outputId)` on the SDK instance, or
 `ctaComplete` on the placement that was clicked. Guide, "Tell Stripe
 which placement led here": https://revturbine.com/docs/guides/billing/
 
-**SDK gap to report.** A plan change that an existing subscriber
-confirms in Stripe's billing portal cannot carry this tag; the portal
-takes no metadata. If the app sends subscribers there from an offer's
-button, record that those purchases are untagged and report it. Do not
-invent a tagging scheme.
+**Existing subscriber using the billing portal.** Trace the app server's
+creation of a RevTurbine portal change intent for the selected offer and its
+confirmation on the authenticated return. The subscription and target price
+must match the verified Stripe change in the same environment for inferred
+credit. Report a missing intent or confirmation on this path separately from
+missing Checkout metadata. See the billing portal section of
+`revturbine-connect-billing` for request fields and the sandbox check.
 
 Fix owner: `revturbine-connect-billing`. Default severity: high;
 blocking if the integration's purpose is to measure offers.
