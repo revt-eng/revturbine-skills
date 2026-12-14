@@ -183,6 +183,31 @@ same fact.
 Apps that keep their own Stripe webhooks keep them — they serve the
 app's own records, not RevTurbine.
 
+## Existing subscribers who confirm an offer in the billing portal
+
+Ask RevTurbine to enable portal offer attribution for your workspace before testing this flow.
+
+Check that the RevTurbine API you use includes the portal change intent endpoints.
+When an offer sends an existing subscriber to Stripe to change their plan,
+the app still creates its own billing portal session.
+
+1. On the app server, authenticate the customer and look up their RevTurbine
+   account and user, existing Stripe subscription, and the price offered. Bind
+   the offer output to the decision and placement that the customer selected.
+   With the RevTurbine server key in the same billing environment, send
+   `POST /api/sdk/portal-change-intents` with `account_id`, `user_id`,
+   `output_id`, `decision_id`, `placement_id`, `subscription_id` and
+   `price_id`. Keep the returned `intent_id` and `expires_at` in the
+   customer's server-side session.
+2. Configure Stripe's completion redirect for that specific change. On return,
+   authenticate the customer again, recover the intent for that session and
+   send `POST /api/sdk/portal-change-intents/{id}/confirm` with their
+   `account_id` and `user_id`. Keep server credentials on the backend.
+3. Check the offer attribution after RevTurbine receives the matching Stripe
+   subscription change. A matched portal change receives **inferred** credit.
+   A browser return alone leaves the offer uncredited. Test an abandoned
+   portal session as well as a successful change in the same sandbox.
+
 ## Not yet
 
 Some billing features are authored intent today, not execution. Say so
@@ -218,5 +243,4 @@ test-mode verification — point your human there when they want to read
 rather than be walked through. Stripe's own docs and the Stripe CLI are
 the reference for the Stripe half. Field shapes come from
 `revturbine schema`; command syntax from `revturbine <command> --help`,
-never from memory. For anything else, follow `revturbine-start-here` →
-If you get stuck.
+never from memory. For a product gap, use `revturbine feedback "<message>"` as described in `revturbine-start-here` → If you get stuck.

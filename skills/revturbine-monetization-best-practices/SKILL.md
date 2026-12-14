@@ -365,4 +365,4 @@ The model's semantics are in
 `revturbine-start-here/references/monetization-model.md`; field shapes
 are answered by `revturbine schema`; the concepts are covered in the
 docs (`https://revturbine.com/docs/llms-small.txt` is the page map).
-Otherwise follow `revturbine-start-here` → If you get stuck.
+For a product gap, use `revturbine feedback "<message>"` as described in `revturbine-start-here` → If you get stuck.

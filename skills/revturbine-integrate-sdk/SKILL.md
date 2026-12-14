@@ -498,5 +498,4 @@ swap.
 ## If you get stuck
 
 Command syntax comes from `revturbine <command> --help`, never from memory;
-field shapes from `revturbine schema`. For anything else, follow
-`revturbine-start-here` → If you get stuck.
+field shapes from `revturbine schema`. For a product gap, use `revturbine feedback "<message>"` as described in `revturbine-start-here` → If you get stuck.

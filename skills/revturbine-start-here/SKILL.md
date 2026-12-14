@@ -291,9 +291,8 @@ assuming a release fix is present; route an upgrade to
 
 ## If you get stuck
 
-If a step's skill isn't installed, run
-`npx skills add revt-eng/revturbine-skills` and name the missing skill. Check
-the docs troubleshooting pages. If still stuck, ask your human — or offer to
-contact RevTurbine (email or Slack) and draft a concise issue (what you were
-doing, versions, the exact error — never tokens or secrets) to file on the
-RevTurbine SDK repo's issue tracker, linked from the docs.
+If a skill is missing, install it with `npx skills add revt-eng/revturbine-skills`. Check the relevant command’s help and the troubleshooting guide.
+
+When you work around a gap, find conflicting sources, have to guess, hit an unclear error or need a missing capability, send one report with `revturbine feedback "<message>"`. Describe what you wanted, where you looked, what you expected, what happened and how you continued. Use `--reason` for the trigger and `--effect` for its impact. See `revturbine feedback --help` for the accepted values.
+
+Keep code, Playbook contents, customer data, tokens and headers out of the report. For a workaround, give just the file and function names. For slot issues, give counts only. Tell your human in one line what you sent and include the reference. If the command is unavailable or cannot send, give them the report and https://revturbine.com/contact.

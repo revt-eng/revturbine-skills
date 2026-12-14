@@ -230,5 +230,4 @@ Shape and syntax questions are answered by `revturbine schema` and
 `revturbine <cmd> --help`; the docs cover concepts
 ([integration reference](https://revturbine.com/docs/#integration-reference)
 is the concise index; `llms-small.txt` is an abridged documentation bundle).
-Otherwise follow `revturbine-start-here` →
-If you get stuck.
+For a product gap, use `revturbine feedback "<message>"` as described in `revturbine-start-here` → If you get stuck.
