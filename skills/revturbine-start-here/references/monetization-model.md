@@ -153,9 +153,11 @@ entitlement rule to achieve it.
 
 ## Placements
 
-A **placement** is a moment plus a trigger — the *when*. The moment is an app request for a
-slot, a render, or a scheduled push. The trigger is the condition: a threshold crossed, a
-trial event, an entitlement check refused, a qualifier, or none at all ("always-on").
+A **placement** is a message with an audience, a qualifier and one or more
+payloads. Its **Moment** field says when it may show. An any-safe-moment
+placement can appear on page load or another safe pause. A named-moment
+placement waits for the app, an action wrapper, or RevTurbine to report the
+matching name. Gates evaluate at their own entitlement check.
 
 **Qualifiers are the conditions RevTurbine can derive for itself** — the qualifier list is
 a closed enum, not a place to add app-specific conditions. A condition only the app knows
@@ -196,19 +198,13 @@ after creation.** Getting the category wrong means authoring a new placement.
 | Conversion / Expansion (Other) | RevTurbine | A qualifier matches | Seasonal promo, invite a teammate |
 | Retention | RevTurbine | A qualifier matches | Payment failed, at-risk re-engagement |
 
-A cancel-save offer is **Fixed, not Retention** — the user clicked cancel, so the app
-initiates it at a cancel-flow slot. The same holds for anything else the user walks into.
+For a cancel-save offer, author a Fixed placement on `cancel_clicked` with
+a modal in the root overlay. The app sends that moment when cancellation starts.
 
-A refused entitlement check does not display anything by itself: the `<Gate>` component
-resolves and renders the configured gate placement automatically, while an imperative check
-requires the app to request the placement for that entitlement as a second step. Where a
-denied entitlement has no Access Gate placement of its own, a **catch-all default gate**
-fires with generic copy — in hosted mode; the catch-all lives server-side, so local mode
-has none and the gate component's static fallback is the backstop. Author specific gates
-either way: generic copy converts poorly.
-
-App-initiated placements fire whenever their condition is met. RevTurbine-initiated ones
-are scheduled and paced.
+A content Gate or browser action gate resolves its own entitlement's
+placement. The local resolver can fall back to the Playbook's `all` gate for
+an eligible denial in either integration mode. Use one catch-all and add
+specific gates where the choice of message matters.
 
 ## Surfaces — three different things
 
@@ -232,13 +228,12 @@ usable in that state.
 
 ## How a decision resolves
 
-**What starts it.** The app requests a slot or checks an entitlement, or RevTurbine
-schedules an outbound push.
+**What starts it.** The inline slots can re-evaluate when state changes.
+The root overlay evaluates on moments, including page load. A Gate answers
+the access attempt independently.
 
-**Which payloads are candidates.** A placement qualifies when its trigger condition is met,
-or it is always-on. Within it, a payload is a candidate when the user sits inside its plan
-and segment targeting *and* its surface template belongs to the surface type the slot
-declared. Fail any of these and the payload is out.
+**Which payloads are candidates.** Check the qualifier, moment, plan,
+segment, slot targeting and template compatibility.
 
 **Whether policy allows delivery.** Caps, cooldowns and suppressions are applied — see the
 next section. Fixed placements and Access Gates skip this stage.
@@ -303,7 +298,7 @@ RevTurbine decides for a specific user and knows only what the app tells it.
 **The Playbook and the application must agree.** A segment predicate on a trait the app
 never sends can never match, and a usage limit whose balance is never reported is never
 enforced. Playbooks are often authored before the wiring exists, and that is fine — record
-what the app must supply (trait keys, balance keys, slot ids) as part of the authoring
+what the app must supply (trait keys, balance keys, slot ids, moment names) as part of the authoring
 output so the wiring step implements it, and treat anything not yet wired as not yet live.
 
 RevTurbine does not meter usage today — the customer counts and reports it. An opt-in

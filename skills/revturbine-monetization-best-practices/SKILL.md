@@ -246,8 +246,9 @@ and 6 are optimization passes added after launch**, one or two
 placements at a time.
 
 1. **Fixed** — the persistent entry points: the header upgrade action
-   and the in-app plans page. They fire whenever their slot renders and
-   are never capped.
+   and the in-app plans page. Use an inline slot for persistent UI. For an
+   overlay after a user action, choose a named moment such as `cancel_clicked`.
+   Fixed placements are exempt from presentation caps.
 2. **Access Gates** — one for every refusable entitlement, saying what
    the user hit and what to do about it. The highest-value work in the
    setup; finish all of them before anything else. (Hosted mode covers

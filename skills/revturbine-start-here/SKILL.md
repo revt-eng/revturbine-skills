@@ -42,24 +42,21 @@ launched (**hosted mode**). The Playbook contains:
   segments: **access is granted only where a rule grants it**.
 - **Trials** are time-boxed access, classic "free trial" or reverse.
   **RevTurbine masters trials**, not the billing provider.
-- **Placements** are monetization moments: a **trigger** (the user hits a
-  usage limit, tries a locked feature, opens a page) decides *when*, targeting
-  decides *who*, and the content with its **CTA** (open checkout, view plans,
-  book a demo) decides *what* — rendered in surfaces (modal, banner, toast,
-  in-page) at slots in the UI.
+- **Placements** are messages the Playbook can show when their qualifier holds.
+  A **moment** decides when the message can appear and a **slot** decides where.
 
-**Wiring to your app's slots and gates** is done through a small
-number of SDK components and calls: `rt.can("handle")` for UI state,
-`<Gate>` to protect an action, `<Slot>` / `usePlacement()` to render a
-placement, `rt.identify()` / `rt.track()` / `rt.update()` for identity,
-events, and usage, and a request-scoped headless `initRevTurbine(...)` then
-`rt.can()` to verify on the backend (there is no `rtServer` object).
+Wrap content in `<Gate>` and gate actions with the browser action wrapper.
+Use `<InlineSlot>` in the page and mount one `<OverlaySlot />` for overlays.
+Call `rt.moment('name')` at a named pause, or `rt.moment()` at an unnamed safe
+pause. Page load needs no call.
 
-**The Playbook lifecycle**: author the file against `revturbine schema`
-(never from memory) and `validate` it. In **local mode** that's the whole
-lifecycle — the SDK reads the file directly. In **hosted mode**, `upload`
-stages it as a draft and **`launch`** makes it a versioned Release (a prior
-Release can be restored).
+Use `rt.can("handle")` for UI state. Use `rt.identify()`, `rt.track()` and
+`rt.update()` for identity, analytics and usage. For backend verification use
+`rt.can()` on a request-scoped headless `initRevTurbine(...)` instance.
+
+Validate the Playbook against `revturbine schema`. In local mode the SDK reads
+the file directly. In hosted mode, `upload` stages it as a draft and
+`launch` makes it a versioned Release that can be restored.
 
 ## Determine the current RevTurbine state (do this first)
 
@@ -123,8 +120,8 @@ the next reload; in **hosted mode** edits flow `download` → edit → `validate
    `download` the live one, and invoke **`revturbine-author-playbook`**,
    which draws on **`revturbine-monetization-best-practices`** for what to
    charge for and how to package it.
-2. **Wire monetization surfaces** — new gates, slots, and CTAs in the UI,
-   and replacing existing hard-coded gating one call site at a time:
+2. **Wire monetization surfaces** — new gates, slots, upgrade nudges, moments,
+   and CTAs in the UI, and replacing existing hard-coded gating one call site at a time:
    **`revturbine-wire-monetization-surfaces`**. (A dedicated
    whole-codebase migration skill is not released yet — for a large
    brownfield migration, say so and work in reviewable batches.)
@@ -241,7 +238,7 @@ is a concise index; these are the usual destinations:
 | Provider readiness, `initStatus`, `colorScheme` | [React integration](https://revturbine.com/docs/getting-started/react/) |
 | Local/hosted modes, optional user/action/branding wiring, Playbook delivery | [Runtime modes](https://revturbine.com/docs/guides/runtime-modes/) and [configuration](https://revturbine.com/docs/reference/configuration/) |
 | Backend evaluation | [TypeScript / Node](https://revturbine.com/docs/getting-started/server-side/), [Python](https://revturbine.com/docs/getting-started/python/), [Rust](https://revturbine.com/docs/getting-started/rust/) |
-| Theme and paywall integration | [Theming](https://revturbine.com/docs/guides/theming/) and [paywall host](https://revturbine.com/docs/guides/paywall-host/) |
+| Theme and paywall integration | [Theming](https://revturbine.com/docs/guides/theming/) and [Placements](https://revturbine.com/docs/guides/placements/) |
 | A placement that does not render | [Troubleshooting](https://revturbine.com/docs/guides/troubleshooting/) and [decision debugging](https://revturbine.com/docs/operate/debugging/) |
 | SDK version changes | [Public SDK changelog](https://github.com/revt-eng/revturbine-sdk/blob/main/CHANGELOG.md) |
 

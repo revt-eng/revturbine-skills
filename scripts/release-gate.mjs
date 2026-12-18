@@ -90,8 +90,12 @@ export function validateCliReferences(skills, contract) {
 function packageContract() {
   const packageFile = join(root, 'node_modules', '@revturbine', 'sdk', 'package.json');
   const packageJson = JSON.parse(readFileSync(packageFile, 'utf8'));
-  const files = Object.values(packageJson.exports).flatMap((value) => typeof value === 'object' && value.types ? [value.types] : []);
-  const declarations = files.map((file) => readFileSync(join(dirname(packageFile), file), 'utf8')).join('\n');
+  const files = new Set(Object.values(packageJson.exports).flatMap((value) =>
+    value && typeof value === 'object'
+      ? [value.types ?? value.import?.types ?? value.require?.types].filter(Boolean)
+      : [],
+  ));
+  const declarations = [...files].map((file) => readFileSync(join(dirname(packageFile), file), 'utf8')).join('\n');
   return { version: packageJson.version, declarations };
 }
 
@@ -100,7 +104,7 @@ export function extractSdkReferences(source) {
   for (const match of source.matchAll(/import\s*\{([^}]+)\}\s*from\s*['"]@revturbine\/sdk(?:\/headless)?['"]/g)) {
     for (const name of match[1].split(',').map((part) => part.trim().split(/\s+as\s+/)[0]).filter(Boolean)) references.add(name);
   }
-  for (const match of source.matchAll(/<\/?(Gate|Slot|RevTurbineProvider)\b/g)) references.add(match[1]);
+  for (const match of source.matchAll(/<\/?(Gate|InlineSlot|OverlaySlot|Slot|RevTurbineProvider)\b/g)) references.add(match[1]);
   for (const match of source.matchAll(/\b(useCan|useEntitlement|usePlacement)\s*\(/g)) references.add(match[1]);
   for (const match of source.matchAll(/\b(rt|rtServer)\.(can|gate|track|update|identify)\s*\(/g)) references.add(match[2]);
   // A method call on the client was invisible here, which made this check

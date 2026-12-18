@@ -21,8 +21,8 @@ completeness.
    and MUST NOT appear in a skill — a skill is a worked example, and it teaches
    whatever shape it shows.
 2. **Ground every API reference in the shipped SDK/CLI.** `@revturbine/sdk`
-   exports `RevTurbineProvider`, `Gate`, `useEntitlement`, `usePlacement`,
-   `Slot`; local mode is `localRuntime: { playbook }`; the CLI command is
+   exports `RevTurbineProvider`, `Gate`, `InlineSlot`, `OverlaySlot`,
+   `useEntitlement` and `usePlacement`; the browser client exposes `rt.moment()`; local mode is `localRuntime: { playbook }`; the CLI command is
    `revturbine` (`validate` / `launch` / `login` / `status`). Do not invent
    surface.
 3. **Thread the guardrails inline.** Additive-only fallback; client check is a

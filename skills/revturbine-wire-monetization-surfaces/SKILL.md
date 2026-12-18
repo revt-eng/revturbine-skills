@@ -4,7 +4,7 @@ description: >
   Connect a Playbook to the app's screens — gate features behind
   entitlements, render the slots where placements appear, handle CTA
   clicks, and report the usage, events and traits that decisions read.
-  Writes app code, one call site at a time. Use when someone says "gate
+  Writes app code, one call site at a time. Use when someone says "add an upgrade nudge", "gate
   this feature", "add a paywall", "add an upgrade button", "show a usage
   meter", "wire up the banner", "hook up the CTAs", "report usage", or
   wants to replace hard-coded plan checks like user.plan === 'pro'. Skip
@@ -53,16 +53,17 @@ normal UI.
 
 If `revturbine-author-playbook` ran, it left notes
 (`revturbine-playbook-notes.md`) recording what the app must supply —
-slot ids, trait keys, balance keys. Start there. Then derive the
+slot ids, moment names, trait keys, and balance keys. Start there. Then derive the
 complete list from the Playbook itself; every row is mechanical, and
 missing one is silent:
 
 | In the Playbook | The app's half |
 |---|---|
 | An entitlement with a granting rule | A gate at each call site where the feature is used — plus the backend re-check where real value moves |
-| A Fixed placement | A slot at the slot id it targets |
-| An Access Gate placement | Nothing extra — it renders through the entitlement's gates |
-| Any RevTurbine-initiated placement (usage / credit / seat, trial, conversion, retention) | A slot whose declared surface type matches the payload's template — see "Render the slots" |
+| A placement in the page layout | Mount `<InlineSlot id="…">` at the listed slot id with the matching template |
+| A placement using a modal, toast, or app-wide banner | Mount one `<OverlaySlot />` under the app-root provider |
+| A placement on a named moment | Match an app call or action wrapper that sends the name, or a moment emitted by the SDK |
+| An Access Gate placement | Wrap the feature or action with its entitlement gate |
 | A CTA path on any payload | A handler for that action type |
 | A usage, credit or seat limit | The balance, reported under the entitlement's handle |
 | A segment predicate on a trait | That trait, sent on the user context |
@@ -80,12 +81,10 @@ handle at the top level is dropped without warning, and so is the richer
 entry-object form). The id and plan rules — and
 their traps — are taught in `revturbine-integrate-sdk` → "Set the user
 context". Never improvise a name: `revturbine generate types
-<playbook>` emits the Playbook's handles as typed constants —
-entitlements, plans, segments, templates and CTA action types — so a
+<playbook>` emits the Playbook's handles as typed constants for entitlements, plans, segments,
+templates and CTA action types, so a
 typo'd handle fails the build instead of silently never matching.
 Generate the module once and import from it at every call site below.
-(Event names are not covered: they are the app's own vocabulary, with
-no Playbook source of truth.)
 
 Where your human asks in product language instead, translate — for
 example:
@@ -93,12 +92,13 @@ example:
 | The ask | The wiring | Worked example in the docs |
 |---|---|---|
 | Padlock a premium feature | Gate, both halves | Tutorials → Gate a premium feature |
-| Navbar upgrade button | Slot + CTA handler | Tutorials → Upgrade button |
-| Visible usage meter | Slot + usage reporting | Tutorials → Usage quota meter |
-| "80% used" warning banner | Slot + usage reporting | Tutorials → Banner placement |
-| "Buy credits" when low | Slot + CTA handler + reporting | Tutorials → Low-credits warning |
-| Trial-ending nudge | Slot + trial reporting | Tutorials → Trial-ending nudge |
-| Payment-failed recovery | Slot + payment signals | Tutorials → Payment recovery |
+| Navbar upgrade button | Inline slot + CTA handler | Tutorials → Upgrade button |
+| Visible usage meter | Inline slot + usage reporting | Tutorials → Usage quota meter |
+| "80% used" warning banner | Inline slot + usage reporting | Tutorials → Banner placement |
+| "Buy credits" when low | Matching inline or overlay slot + CTA handler + reporting | Tutorials → Low-credits warning |
+| Trial-ending nudge | Matching inline or overlay slot + trial reporting | Tutorials → Trial-ending nudge |
+| Payment-failed recovery | Matching inline or overlay slot + payment signals | Tutorials → Payment recovery |
+| Cancel-save modal | Root overlay + `rt.moment('cancel_clicked')` | Guides → Placements |
 | Replace `user.plan === 'pro'` checks | A gate per call site | Guides → Migrate plan checks |
 
 The tutorials carry the worked code. Where a tutorial and the installed
@@ -122,13 +122,11 @@ A gate has two halves, and only both together protect anything.
 
 **The screen half** decides what the user sees. Wrap each of the
 feature's call sites (`<Gate id="…" can="entitlement_handle">`) — a
-feature used in three places needs three gates: the children — the
-existing UI, unchanged — render when entitled; on denial the gate
-renders the matching gate placement from the Playbook, or the static
-`deniedFallback` you supply when none matches. **Supply `deniedFallback`
-on every gate**: without it, a denial with no matching placement renders
-nothing — a feature that disappears with no upgrade path. Hosted mode
-adds a server-side catch-all gate behind that; local mode has none.
+feature used in three places needs three gates with unique ids. On denial
+the SDK resolves the entitlement's gate placement, then the Playbook's
+eligible catch-all (`all`), then the SDK's built-in placeholder.
+`deniedFallback` is an optional app override for that last step. Both
+local and hosted integrations use the Playbook fallback.
 
 Where the app already has hand-written checks (`user.plan === 'pro'`),
 replace them with gates one call site at a time — those checks are what
@@ -136,9 +134,8 @@ RevTurbine exists to remove (worked example: Guides → Migrate plan
 checks). For an action rather
 than UI — a button handler, a submit — gate the function instead
 (`rt.gate(action, fn)` / `useGatedAction`), which runs it only when
-entitled. Unlike `<Gate>`, the function form renders nothing on denial —
-when it reports `ran: false`, render the gate placement for that
-entitlement yourself.
+entitled. Let the browser SDK present the gate response and use the action
+result to detect whether the handler ran.
 
 **The `limited` state, precisely.** `limited` does not mean "running
 low" — it appears only **at or past the cap**, on a limit rule whose
@@ -160,51 +157,30 @@ has no server SDK, record the gap as a launch risk — never fake the
 check. A purely cosmetic gate can skip the backend half; anything
 costly cannot.
 
-## Render the slots
+## Wire slots and moments
 
-Slot wiring is two different jobs. **Fixed placements name their slot
-id** — wire a slot at each id the work order lists (`<Slot id="…">`).
-**RevTurbine-initiated placements match by surface type**, not by id: a
-usage warning authored on a banner template renders at any slot that
-declares the banner type. So also wire a general set covering the
-surface types this Playbook's payloads use — typically a banner, a
-toast, and a modal opportunity — and nudges authored later land in them
-with no new wiring. Slot ids are discovered automatically the first time
-the app requests them; there is no registration step, so the id in code
-and the id the Playbook targets simply have to match. **That makes
-determinism the rule: a slot id is a fixed string in code** — never
-derived from runtime state, a render counter, or the user — or the
-Playbook targets an id that exists nowhere and discovery fills the
-dashboard with one-off ghosts.
+Wrap the gated actions first. Mount one `<OverlaySlot />` inside the app-root
+provider for modals, toasts and app-wide banners. Use `<InlineSlot id="…">`
+for places in the layout and give each a stable id that the Playbook can
+target. An empty slot renders nothing, so verify the layout with and without
+a match.
 
-- **Record every slot id you declare** in the notes file
-  (`revturbine-playbook-notes.md`) — not only when the Playbook comes
-  later. That file is the contract `revturbine-author-playbook` targets,
-  and an id that never reaches it becomes a placement pointing at a slot
-  no code renders, which can never show and reports nothing. Where a
-  Playbook already exists, reconcile against it: match the ids it
-  targets rather than introducing near-miss synonyms.
-- **An empty slot renders nothing.** That is the designed behavior, not
-  an error, and it is what a correctly-wired slot does when no placement
-  matches this user. The `fallback` prop exists for the rare page that
-  cannot render without a baseline — reach for it last, and never to
-  paper over an empty slot you haven't diagnosed. A slot rendering its
-  `fallback` on every view is a wiring failure: check the Playbook
-  targets that id.
-- **Pick the component from the gallery.** The docs' Component Gallery
-  demonstrates the common built-in slot components live — banner, modal,
-  toast, button, quota meter, in-page card — and the package registers
-  more (tooltip, trial counter and credit balance among them). A custom
-  design follows the docs' Custom Slots guide.
-- **Dismissal is wired for you.** The built-in components report
-  dismissal from their own close controls; you add nothing. A
-  snooze/remind-me-later control is not built into any of them — offer
-  it only by rendering your own component (the `snooze` control on
-  `usePlacement()`).
-- **Modals earn their interruption.** Request a modal slot only after a
-  user action, on completion, or at a natural transition — never on
-  passive page render. Banner, in-page, button and toast are safe on
-  render.
+Name a moment at a natural pause when the Playbook needs to distinguish it.
+For example, send `rt.moment('cancel_clicked')` when the user starts a cancel
+flow with a Fixed cancel-save modal. Say now is a good time with
+`rt.moment()` for a safe pause that needs no name. Page load needs no call.
+A plain usage update can refresh an inline slot or gate and does not open
+an overlay.
+
+Keep app-defined moment names as constants in one module. Record each name
+and its meaning alongside slot ids in `revturbine-playbook-notes.md`. Add a
+one-line comment at each call site and a note to the app's existing agent
+instructions that renaming or removing a moment requires updating the
+Playbook. Let action wrappers report their own completion moments and keep
+`track()` for analytics events.
+
+See the [Placements guide](https://revturbine.com/docs/guides/placements/)
+for component props and examples.
 
 ## Handle the CTA clicks
 

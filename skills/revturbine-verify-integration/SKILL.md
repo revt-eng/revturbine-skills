@@ -67,7 +67,8 @@ tenant (`revturbine whoami`).
 Then inventory the app's side of every name: entitlement handles checked
 (`rt.can()`, `useCan()`, `<Gate can>`, `rt.gate()`, and the backend's own
 check),
-slot ids rendered (`<Slot id>`, `usePlacement()`), trait keys and usage
+slot ids rendered (`<InlineSlot id>`, the root `<OverlaySlot />`, or
+`usePlacement()`), moment names sent by `rt.moment()` and action wrappers, trait keys and usage
 keys the app reports (`identify()`, `setUserContext()`, `update()`),
 event names it fires (`rt.track()`), and the CTA resolver map. This
 inventory is one side of every check below.
@@ -289,7 +290,7 @@ the first and last conditions are a manual comparison instead; the rest read
 the same. Published development failure banners and theme warnings were fixed
 in **0.8.9**. On earlier 0.8.x releases, rely on the structured probe rather
 than an absent banner or warning; the probe is also available in production.
-The current skill guidance and package gate are verified against **0.9.2**.
+Read the installed SDK version and use its exported types to verify the calls below.
 
 ## If you get stuck
 
@@ -452,6 +453,18 @@ Resolve it by checking the handle exists (`getExportedConfig()` or
 (`explainPlacementDecision()` lists every rule and its outcome). The
 reverse direction matters as much: an entitlement no code ever checks is
 either dead config or a gate someone forgot to wire.
+
+**Gate coverage.** For each content or action gate, match the checked
+entitlement to an authored Access Gate or to the eligible local catch-all
+(`all`) for denials. Exercise allowed and denied cases. Flag a gate that
+only reaches the built-in placeholder as missing authored coverage.
+
+**Moment coverage.** Match every named placement trigger to an app call,
+an action wrapper's completion, or a RevTurbine-emitted moment. For example,
+verify `cancel_clicked` in app code and `<placement>_dismissed` against
+its source placement. Check app-supplied names against the installed
+SDK's reserved platform names and report collisions. SDK-emitted names do
+not need app call sites.
 
 **Slot ids, both directions.** A slot id in the code that no placement
 targets may not render empty — verify what the slot actually renders
