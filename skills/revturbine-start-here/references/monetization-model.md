@@ -235,8 +235,8 @@ the access attempt independently.
 **Which payloads are candidates.** Check the qualifier, moment, plan,
 segment, slot targeting and template compatibility.
 
-**Whether policy allows delivery.** Caps, cooldowns and suppressions are applied — see the
-next section. Fixed placements and Access Gates skip this stage.
+**Whether policy allows delivery.** Check caps, dismissal cooldowns and
+reminder windows for the applicable category.
 
 **Which candidate wins.** Contention only arises when two placements would occupy the same
 surface slot for the same user — placements on different surfaces fire independently.
@@ -266,21 +266,18 @@ respective surfaces.
 
 Pacing is layered, and the layers apply differently by category.
 
-- **Per-payload caps** — how often this payload may reach one user, per session, day,
-  week, month or lifetime, plus a cooldown after dismissal. These apply to Usage / Credit
-  / Seat, Trials, Conversion / Expansion and Retention payloads.
-- **Overall cap rules** — a budget across a group of surface templates or slots, so
-  unrelated nudges cannot stack. **These apply only to the Conversion / Expansion and
-  Retention categories.**
+- **Per-payload caps** limit how often a payload reaches one user. They
+  apply to Usage / Credit / Seat, Trials, Conversion / Expansion and Retention.
+- **Overall caps** limit presentations across templates or slots for
+  Conversion / Expansion and Retention.
+- **Dismissal cooldowns** apply to dismissible payloads, including Fixed.
+  The default is seven days for any safe moment and zero for a named moment.
+  An explicit zero also allows the placement to show on its next eligible
+  evaluation. A snooze uses its own reminder window.
 
-**Fixed placements and Access Gates are exempt from both.** You cannot pace a gate, and
-should not try.
-
-A dismissal is the user saying no. The payload-level cooldown after one defaults to seven
-days; a tenant-level fallback (`default_dismiss_cooldown_hours`) covers payloads that
-carry no value of their own. A cap of zero, or a cooldown longer than its own cap period,
-disables the payload without saying so — to take a payload out of rotation, set its
-status to `paused` instead.
+Access Gates answer each access attempt and have no dismissal cooldown.
+See the [Placements guide](https://revturbine.com/docs/guides/placements/)
+for the settings.
 
 ## User context — what the application supplies
 
