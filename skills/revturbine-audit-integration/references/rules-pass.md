@@ -73,7 +73,7 @@ app reads; then SDK gap.
 
 ```bash
 rg -n "PlacementController|EntitlementGate|session\.placement\(|session\.entitlement\(" src
-rg -n "<Gate\b|<Slot\b|usePlacement\(|useGatedAction\(|useCan\(|useEntitlement\(" src
+rg -n "<Gate\b|<InlineSlot\b|<OverlaySlot\b|<Slot\b|usePlacement\(|useGatedAction\(|useCan\(|useEntitlement\(" src
 ```
 
 A React app with hits on the first line and none on the second is the
@@ -101,7 +101,8 @@ wrong screen, an unreported render) is one the components do not have.
   not run and carries the entitlement result, and the app then shows the
   gate placement for that entitlement. See
   https://revturbine.com/docs/getting-started/api-overview/
-- **A place where a prompt appears**: `<Slot id>` or `usePlacement()`.
+- **A place where a prompt appears**: `<InlineSlot id>` for the page layout,
+  one root `<OverlaySlot />` for overlays, or `usePlacement()` for custom rendering.
   Guide: https://revturbine.com/docs/guides/placements/
 - **The app's own look**: register a custom slot type through
   `PlacementTypeRegistry` so the SDK still owns the decision, the
@@ -117,7 +118,7 @@ wrong screen, an unreported render) is one the components do not have.
 single call that checks an entitlement at a click, shows the offer, and
 resolves with the user's choice. If the app built a "check, show, wait
 for the answer" layer for that, the finding is: use `useGatedAction` and
-a `<Gate>` or `<Slot>` for the display where the provider can wrap the
+a `<Gate>` for the denied display where the provider can wrap the
 screen, and report the missing one-call form. Do not recommend a larger
 abstraction.
 
@@ -140,7 +141,7 @@ say which.
 **Detect.** List the slot ids the app asks for:
 
 ```bash
-rg -n "<Slot[^>]*\bid=|surfaceSlot:\s*\{|usePlacement\(\{" -A3 src
+rg -n "<(InlineSlot|Slot)[^>]*\bid=|surfaceSlot:\s*\{|usePlacement\(\{" -A3 src
 ```
 
 List the slots that placements trigger on, and the declared slots none
@@ -609,7 +610,7 @@ Fix owner: `revturbine-release-lifecycle`. Default severity: high.
 **Detect.** For each slot id, list every place the app asks for it:
 
 ```bash
-rg -n "SLOTS?(_IDS?)?\.|slot(Id)?:\s*['\"]|<Slot[^>]*\bid=" src
+rg -n "SLOTS?(_IDS?)?\.|slot(Id)?:\s*['\"]|<(InlineSlot|Slot)[^>]*\bid=" src
 ```
 
 Adjust the first alternative to the name of the app's own slot-id

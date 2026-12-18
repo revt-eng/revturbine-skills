@@ -74,7 +74,7 @@ before you start its pass:
   `@revturbine/sdk` and `@revturbine/sdk/headless` and every call on the
   SDK instance. Then list what it does not use. An app that imports only
   the provider and the headless placement controller, and none of
-  `<Gate>`, `<Slot>`, the hooks, checkout tagging or the plan and add-on
+  `<Gate>`, `<InlineSlot>`, `<OverlaySlot />`, the hooks, checkout tagging or plan and add-on
   lookups, has told you where to look.
 - **Measure the integration layer.** Count the lines of app code that
   exist only to talk to RevTurbine. A thin integration is a provider

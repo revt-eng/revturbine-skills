@@ -37,9 +37,9 @@ RevTurbine's internal demo-building practice.*
    cap.
 8. **Unit casing follows the pricing page**: acronyms upper ("GB", "API", "SMS"), words
    lowercase plural ("messages", "minutes").
-9. **Every placement needs a trigger, and every payload content.** The trigger says when
-   (usage threshold, entitlement gate, trial event, surface render); the payload says what
-   shows where; a CTA path says what happens next. Most payloads need one — a few
+9. **Choose the placement qualifier and moment, and give each payload content.**
+   The qualifier names the condition, such as a usage threshold. The moment
+   names when it can appear. The payload supplies the content, surface and CTA. Most payloads need one — a few
    templates (toast, tooltip, CLI) legitimately have none, but a payload with nothing to
    click rarely earns its place. Use the CTA and trigger options `revturbine schema`
    emits — never invent values — and author only CTA path types the app already handles,
