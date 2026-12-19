@@ -60,7 +60,7 @@ Playbook's shape changes, because nothing type-checks raw JSON.
   `useAddons()` hooks in React. These are in the published type
   declarations; the public guides do not cover them yet, so read the
   signatures in the installed package.
-- **Which Playbook is loaded**: `getExportedConfig()`, for diagnostics
+- **Which Playbook is loaded**: `rt.getPlaybook()`, for diagnostics
   only, never to drive what a user sees.
 
 Fix owner: `revturbine-wire-monetization-surfaces`. Default severity:
@@ -84,22 +84,24 @@ sign the provider does not wrap the screens that need it.
 
 **Why it matters.** The SDK's components handle what the hand-built layer
 has to get right by hand: which payload answers a gate, impression and
-dismissal reporting, button roles, the rule that a gate never shows a
-dismiss button, and theming from the Playbook's branding. Every bug class
+dismissal reporting, button roles, keeping gated content unavailable after
+the offer closes, and theming from the Playbook's branding. Every bug class
 in a hand-built layer (wrong offer in a slot, a limit consumed by the
 wrong screen, an unreported render) is one the components do not have.
 
 **Intended pattern.**
 
-- **A feature or a region of UI**: wrap it in `<Gate id can>`. Denied
-  users get the gate placement in place of the children, or the
-  `deniedFallback` you supply. Guide:
+- **A feature or a region of UI**: wrap it in `<Gate id can>`. On denial,
+  the SDK tries the entitlement's placement, then the Playbook's catch-all
+  Gate, then its built-in placeholder. Use `deniedFallback` if the app needs
+  a custom placeholder. Guide:
   https://revturbine.com/docs/guides/entitlements/
 - **A click on an action**: `useGatedAction` in React or `gate(action,
-  fn)` on the SDK instance runs the function only when entitled. On
-  denial they render nothing; the result reports that the function did
-  not run and carries the entitlement result, and the app then shows the
-  gate placement for that entitlement. See
+  fn)` on the SDK instance runs the function only when access is allowed.
+  The React provider presents the authored denial modal or a built-in
+  access message, and presents an authored warning toast when limited access
+  allows the action to run. Use the result to check whether the function ran.
+  Headless integrations own their presentation. See
   https://revturbine.com/docs/getting-started/api-overview/
 - **A place where a prompt appears**: `<InlineSlot id>` for the page layout,
   one root `<OverlaySlot />` for overlays, or `usePlacement()` for custom rendering.
@@ -272,24 +274,22 @@ failed. Search for the refusal copy and the gate results:
 ```bash
 rg -n -i "insufficient|not enough|upgrade required|limit reached" src
 rg -n "\.ran\b|\.denied\b|deniedFallback|visible" src
-rg -n "<Gate\b" src | rg -v "deniedFallback"
 ```
 
-Then prove it in the app: turn the SDK off, use a plan with no payload
-for that offer, and repeat the click past any cap. A red error line with
-no button is the finding.
+Exercise a denied action with an authored offer, with only the Playbook's
+catch-all, and with no eligible payload. Also test the app's behavior if
+the SDK is unavailable. Record a finding when the user sees no clear
+denial or cannot reach a next step required by the product.
 
 **Why it matters.** The user wanted to do the thing badly enough to
 click. An error with no way to buy is the worst outcome available: no
 action, no sale. It is most visible exactly when RevTurbine is not
 answering.
 
-**Intended pattern.** Every refusal has a default the app owns. Every
-`<Gate>` supplies `deniedFallback`. Every click path that can be refused
-opens the app's own purchase or plans screen when no offer shows. An
-offer improves on the default; it never replaces having one. Also check
-that every plan the app sells has a payload for each blocked-click offer.
-The highest plan is the one most often forgotten.
+**Intended pattern.** Keep the feature blocked and let the React provider
+present the configured Gate or its default denial. Customize the fallback
+when the app calls for different copy or a specific next step. Check plan
+coverage where the Playbook is meant to show a distinct offer by plan.
 
 Fix owner: `revturbine-wire-monetization-surfaces`; missing payloads are
 `revturbine-author-playbook`. Default severity: blocking.
