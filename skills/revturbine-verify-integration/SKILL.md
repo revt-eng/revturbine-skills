@@ -175,8 +175,8 @@ self-contained; item 7 is the checklist in appendix 9. Report per group even whe
    appendix 9 against the codebase.
 
 Offline validation (`revturbine validate <file>`) checks the Playbook's
-shape, not its coherence, and nothing in the toolchain reads the app's
-code. **Cross-references are yours to walk** — see appendix 7.
+shape and rules that can be evaluated from the file. Use the app
+inventory to check references to code — see appendix 7.
 
 ## Prove decisions at the boundaries
 
@@ -459,6 +459,16 @@ entitlement to an authored Access Gate or to the eligible local catch-all
 (`all`) for denials. Exercise allowed and denied cases. Flag a gate that
 only reaches the built-in placeholder as missing authored coverage.
 
+**Action-only gates.** Tie the call-site inventory to the app revision and
+environment you are auditing. Trace wrappers and dynamically passed
+entitlements before classifying a handle as action-only. A mounted-slot
+probe covers the mounts observed in that run. Mark action-only coverage
+unverified if a relevant path or handle is unresolved. When the full
+inventory shows only action gates for an entitlement, warn if the
+placement reached on denial has no modal payload, or if its authored
+limited warning uses a surface other than a toast. Cite the call sites
+and the placement in the finding.
+
 **Moment coverage.** Match every named placement trigger to an app call,
 an action wrapper's completion, or a RevTurbine-emitted moment. For example,
 verify `cancel_clicked` in app code and `<placement>_dismissed` against
@@ -468,10 +478,10 @@ not need app call sites.
 
 **Slot ids, both directions.** A slot id in the code that no placement
 targets may not render empty — verify what the slot actually renders
-rather than assuming nothing appears. A placement targeting a slot no
-code renders **can never show**, and nothing reports this; there is no
-probe, so walk the Playbook's placement triggers against your inventory
-of rendered slots.
+rather than assuming nothing appears. Use `diagnoseSlotInventory()` to
+compare authored slots with observed mounts. Check routes and states
+outside that run by walking the placement triggers against the app's
+slot inventory.
 
 **Surface templates.** A mismatch yields `no_candidates_for_template` and
 nothing renders. An **unrecognized** template is worse: it resolves to a
