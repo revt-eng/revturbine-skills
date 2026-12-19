@@ -111,10 +111,10 @@ good default set), wire them empty, and record the ids in the notes file
 (`revturbine-playbook-notes.md`, at the repo root beside the Playbook —
 create it if `revturbine-author-playbook` has not) so
 `revturbine-author-playbook` targets them later. Empty slots are safe:
-they render nothing until a Playbook fills them. A gate's id is the one
-exception to auto-discovery — it registers only when a denial first
-occurs — so record gate ids in the notes rather than waiting for them to
-appear.
+they render nothing until a Playbook fills them. A mounted `<Gate>` can
+appear in the Studio after its entitlement check settles, including when
+access is allowed. Record Gate ids in the notes so Playbook authors can
+use them before discovery.
 
 ## Gate a feature
 
