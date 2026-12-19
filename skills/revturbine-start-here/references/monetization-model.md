@@ -165,9 +165,11 @@ a closed enum, not a place to add app-specific conditions. A condition only the 
 
 A placement carries **payloads**. Each payload is specific to an audience (plan and
 segment) and a **surface template**, and holds what is shown: the message, up to five
-**CTAs**, a recommended plan, and any promotion. **Only the first CTA carries an
-actionable path**; the second contributes its label alone, and any beyond that are
-dropped without a validation error. Author accordingly.
+**CTAs**, a recommended plan, and any promotion. Each CTA can carry its own action.
+The decision output preserves the CTA list in authored order. Built-in modal,
+in-page card, banner, and toast renderers can show the full list, with the primary
+button first and link actions below. The legacy single-button renderer uses the
+primary CTA, or the first CTA when none is primary.
 
 A **CTA path** is an intent — open checkout, view plans, contact sales, book a demo, open
 another placement — and nothing more: **RevTurbine supplies the intent, the application
@@ -191,7 +193,7 @@ after creation.** Getting the category wrong means authoring a new placement.
 
 | Category | Initiated by | Fires when | Example |
 |---|---|---|---|
-| Fixed | App | The app renders that surface | Header upgrade button, plans page |
+| Fixed | App | Its inline slot evaluates, or the root overlay evaluates a matching Moment | Header upgrade button, cancel-save modal |
 | Access Gates | App (user-prompted) | An entitlement check returns denied or limited | "Upgrade to unlock AI Export" |
 | Usage / Credit / Seat | RevTurbine | A threshold is crossed | "80% of storage used" |
 | Trials | RevTurbine | A trial lifecycle event | "Trial ends in 3 days" |
@@ -200,6 +202,9 @@ after creation.** Getting the category wrong means authoring a new placement.
 
 For a cancel-save offer, author a Fixed placement on `cancel_clicked` with
 a modal in the root overlay. The app sends that moment when cancellation starts.
+On SDKs that enforce payload slot lists, a nonempty `surface_slot_ids` list is
+the complete slot target for that payload. An empty or omitted list falls back
+to the placement's slot.
 
 A content Gate or browser action gate resolves its own entitlement's
 placement. The local resolver can fall back to the Playbook's `all` gate for
