@@ -476,12 +476,16 @@ its source placement. Check app-supplied names against the installed
 SDK's reserved platform names and report collisions. SDK-emitted names do
 not need app call sites.
 
-**Slot ids, both directions.** A slot id in the code that no placement
-targets may not render empty — verify what the slot actually renders
-rather than assuming nothing appears. Use `diagnoseSlotInventory()` to
-compare authored slots with observed mounts. Check routes and states
-outside that run by walking the placement triggers against the app's
-slot inventory.
+**Slot ids, both directions.** Check what each requested slot renders.
+Compare the payload's `surface_slot_ids` and the placement trigger with
+the running SDK's decision. When that version enforces
+payload lists, `slot_not_listed` in `explainPlacementDecision()` confirms
+an exclusion. A Fixed placement can name the requested slot in its
+trigger while its nonempty payload list excludes that slot. Record the
+installed version or exact candidate revision. Use
+`diagnoseSlotInventory()` to compare authored slots with observed mounts.
+For routes and states outside that run, compare payload lists and triggers
+with the app's slot inventory.
 
 **Surface templates.** A mismatch yields `no_candidates_for_template` and
 nothing renders. An **unrecognized** template is worse: it resolves to a
