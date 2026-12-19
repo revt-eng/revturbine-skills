@@ -138,7 +138,7 @@ Fix owner: `revturbine-wire-monetization-surfaces` (and
 Cause: integration choice, sometimes forced by an SDK gap or docs gap;
 say which.
 
-## R3. A slot is asked that no placement names as its trigger
+## R3. A requested slot has no authored placement
 
 **Detect.** List the slot ids the app asks for:
 
@@ -146,8 +146,9 @@ say which.
 rg -n "<(InlineSlot|Slot)[^>]*\bid=|surfaceSlot:\s*\{|usePlacement\(\{" -A3 src
 ```
 
-List the slots that placements trigger on, and the declared slots none
-triggers on:
+List the slots named by placement triggers and the declared slots those
+triggers omit. Compare the omitted slots with payload `surface_slot_ids`
+as well:
 
 ```bash
 jq -r '[.placements[].trigger? | select(.type=="surface_render") | .slot_id] | unique | .[]' "$PLAYBOOK"
@@ -163,27 +164,21 @@ const d = sdk.diagnoseSlotInventory();
 console.log(d.configAvailable, d.mountedButUnauthored, d.authoredButUnmounted);
 ```
 
-`mountedButUnauthored` is this finding. A slot id that appears only in a
-gate placement's entitlement trigger is not a finding; that slot is
-answered through the gate.
+`mountedButUnauthored` flags a slot to investigate after config is
+available. Check whether a payload lists the slot and verify its actual
+decision on the installed SDK. Check slots answered by an entitlement
+gate through the gate path (R5).
 
-**Why it matters.** When a placement's trigger names the requested slot,
-only that placement's payloads are considered. When none does, the SDK
-considers every payload whose template and plan match. From SDK 0.19.0 a
-placement marked `slot_default: true` does not narrow an inline slot on
-its own: when the slot default is the only placement whose trigger names
-the slot, every matching payload still competes, and the default shows
-only when nothing else qualifies. A slot that only a slot default names
-is this finding too. The slot then
-shows whatever ranks first, and when that offer reaches a frequency limit
-the next one takes its place, which can be an offer written for a
-different moment entirely, such as a cancellation offer on a Generate
-click.
+**Why it matters.** A slot with broad fallback can show the next eligible
+offer after the intended one reaches its cap. A placement marked
+`slot_default: true` supplies a fallback when nothing else qualifies.
+Check what appears after the cap is reached.
 
-**Intended pattern.** Every slot id the app asks for is named by a
-placement's trigger, or the moment is an entitlement check answered by a
-gate (R5). One placement serving three screens means three placements,
-or one gate, not one trigger and two unnamed slots.
+**Intended pattern.** For an SDK verified to enforce payload slot lists,
+list every intended slot on the payload. An empty or omitted list keeps
+trigger-based behavior. On a version that still uses trigger precedence,
+name the intended slot in its placement trigger. Verify a decision at the
+actual slot before diagnosing missing coverage.
 
 Fix owner: `revturbine-author-playbook`. Default severity: blocking when
 a capped offer can be requested there; otherwise high. Cause: integration
@@ -191,39 +186,39 @@ choice.
 
 ## R4. An offer is accepted in a slot its payload does not list
 
-**Detect.** Find payloads whose slot list goes beyond the slot their
-placement triggers on:
+**Detect.** Find payloads whose nonempty list omits their placement's
+trigger slot. This identifies a case to check, including on Fixed
+placements.
 
 ```bash
 jq -r '.placements[] | (.trigger.slot_id // null) as $t | .payloads[]?
        | select((.surface_slot_ids // []) | length > 0) | select($t != null)
-       | select((.surface_slot_ids - [$t]) | length > 0)
+       | select((.surface_slot_ids | index($t)) == null)
        | "\(.id): lists \(.surface_slot_ids | join(",")); trigger fires on \($t)"' "$PLAYBOOK"
 ```
 
 Then, for each slot the app asks, request a decision as each plan and
 compare the winning output's payload with the slot. Drive the app, or in
 hosted mode run `revturbine evaluate` with `--slot`. A winner whose
-slot list does not include the slot that was asked is the finding.
+nonempty slot list excludes the requested slot is the finding.
 Repeat with any capped offer exhausted (see the screen pass, repeat
 clicks).
 
-**Why it matters.** A payload's slot list reads as "this offer shows
-here and nowhere else". **As of SDK 0.19.0 the SDK does not filter
-candidates by that list.** Only the placement's trigger slot narrows
-them (and, from 0.19.0, not when the only placement naming the slot is
-its slot default; see R3). So the list documents intent without enforcing it, and R3 slots
-receive offers that were never written for them.
+**Why it matters.** An SDK that implements list precedence limits the
+payload to the listed slots, even on Fixed placements. An empty or
+omitted list keeps trigger-based behavior. The published SDK 0.19.3
+still uses the trigger when it conflicts with a Fixed payload's list.
 
-**Intended pattern.** Do not rely on the payload's slot list to keep an
-offer out of a slot. Make each slot's placement name it as the trigger
-(R3). If the app carries its own guard that compares the winning payload
-with the requested slot, record it as a stopgap for an **SDK gap** and
-report the gap; do not ask for the guard to be removed until the SDK
-enforces the list.
+**Intended pattern.** Record the installed version or exact candidate
+revision and reproduce the listed and excluded requests.
+`slot_not_listed` in `explainPlacementDecision()` confirms a slot-list
+exclusion. Use the trigger-based workaround on versions that reproduce
+the old behavior, and keep any existing app guard until the installed
+SDK passes the exclusion check.
 
 Fix owner: `revturbine-author-playbook`, plus a report. Default severity:
-blocking when reproduced on screen. Cause: SDK gap.
+blocking when reproduced on screen. Identify whether the wrong decision
+comes from the installed resolver or the authored Playbook.
 
 ## R5. Frequency limits on an offer that answers a blocked click
 
