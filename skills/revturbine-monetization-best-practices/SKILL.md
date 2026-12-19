@@ -298,11 +298,12 @@ moments, and capping a gate doesn't fix "too many prompts".
   Expansion placement carry a second voice (an overage-vs-upgrade case,
   an offer) rather than repeating the warning.
 - **A dismissal is an answer.** After dismissal or repeated exposure,
-  extend the cooldown or change the message or offer. RevTurbine
-  enforces the mechanics: dismissing or clicking starts the cooldown,
-  converting retires the payload, and "remind me later" re-asks when
-  the user chose. The only same-session follow-up to a "no" is a
-  *different* offer.
+  extend the cooldown or change the message or offer. Only a dismissal
+  starts the configured cooldown where the placement supports it. A CTA
+  that opens an action records a click. "Remind me later" uses its own
+  window. After conversion, the current user state and targeting determine
+  whether the placement still qualifies. The only same-session follow-up
+  to a "no" is a *different* offer.
 - **Ask after action, not on arrival.** Prompts at a workflow seam —
   task completed, limit met, feature discovered — convert; prompts on
   page-load train dismissal.
