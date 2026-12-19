@@ -64,7 +64,8 @@ missing one is silent:
 | A placement using a modal, toast, or app-wide banner | Mount one `<OverlaySlot />` under the app-root provider |
 | A placement on a named moment | Match an app call or action wrapper that sends the name, or a moment emitted by the SDK |
 | An Access Gate placement | Wrap the feature or action with its entitlement gate |
-| A CTA path on any payload | A handler for that action type |
+| A CTA path that calls the app | A handler for that action type |
+| An `open_rt_placement` button | The root overlay hosts its authored follow-on dialog |
 | A usage, credit or seat limit | The balance, reported under the entitlement's handle |
 | A segment predicate on a trait | That trait, sent on the user context |
 | A trial trigger | The trial object on the user context — the app supplies trial state today; RevTurbine owning it is planned, not shipped |
@@ -184,25 +185,23 @@ for component props and examples.
 
 ## Handle the CTA clicks
 
-A CTA path is an intent — open checkout, view plans, contact sales, book
-a demo, open another placement. RevTurbine supplies the intent; **the
-app executes it**, through the resolver map the provider was given at
-mount (`uiPathResolvers`, established by `revturbine-integrate-sdk`).
+A CTA path names an action. Wire app actions such as `open_checkout`
+and `view_plans` through `uiPathResolvers`, established by
+`revturbine-integrate-sdk`.
 
-Give every action type the Playbook declares a real body. **A gap does
-not fail the build** — init only logs a `console.warn` naming the
-missing type, and the affected CTAs fall through to the slot's
-`onCtaClick` prop, so an unwired button looks handled and does nothing.
-Run the check yourself: `validateUiPathResolvers({ throwOnMissing: true })`
-turns a gap into an error. Key the map by the exact action-type values
-in `ContentUiPath.action_type` — **`open_checkout_modal`,
-`navigate_to_plans`, `open_upgrade_modal`, …** The authoring-side
-CTA-path enum has similar-looking names (`open_checkout`), and the
-engine normalizes those to the `ContentUiPath` values before they reach
-the app: a resolver keyed `open_checkout` **never fires**.
+For `open_rt_placement`, author a separate Fixed modal placement on
+the overlay with its own copy and buttons. Set its Moment to the opening
+placement's CTA click. The SDK opens it in the existing app-root
+`<OverlaySlot />`. Keep an app's registered resolver when it deliberately
+handles this action, since that resolver takes precedence.
+
+Key app resolvers by the action type delivered by the SDK.
+`validateUiPathResolvers({ throwOnMissing: true })` reports missing
+app handlers. The slot's `onCtaClick` callback is the fallback for
+unhandled actions.
 
 Checkout needs somewhere to send the user. If the app already has its
-own checkout, wire **`open_checkout_modal`** to it now — the resolver
+own checkout, wire **`open_checkout`** to it now — the resolver
 receives the plan handle; the app maps it to its own price. When that
 checkout is Stripe's, it must also name the RevTurbine user and account on
 the session (`client_reference_id`, `metadata`, and
