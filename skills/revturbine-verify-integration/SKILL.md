@@ -344,7 +344,7 @@ source.
 | `getEntitlements()` | Every entitlement result resolved so far, keyed by handle. |
 | `getTelemetryCounters()` | `{ sent, failed, dropped, redacted }`. **A non-zero `failed` is the only visible trace of a rejected ingest key or a blocked origin.** |
 | `validateUiPathResolvers()` | CTA action-type coverage, with structured issues. RevTurbine supplies the intent and the app executes it, so an authored type with no resolver is a dead button. |
-| `getExportedConfig()` | The Playbook the SDK actually loaded — check this rather than assuming the file on disk is what the app is running. |
+| `rt.getPlaybook()` | The Playbook snapshot loaded by the mounted SDK, or `undefined` if none is available. |
 | `getUserContext()` | The resolved identity the decisions are running against. |
 | `getTrialStatus()` | The trial state the decisions see. Trial triggers gate on this, and the app supplies it — see appendix 8. |
 | `<PlacementDecisionInspector>` | Renders the explain output visually. Good for showing your human a finding rather than describing it. |
@@ -448,7 +448,7 @@ rather than an error. Grep the client bundle for the secret.
 the Playbook never defines, and a handle the Playbook defines that no
 rule grants, **produce the same denial with the same reason** — the
 reason code alone cannot tell a typo from an ungranted entitlement.
-Resolve it by checking the handle exists (`getExportedConfig()` or
+Resolve it by checking the handle exists (`rt.getPlaybook()` or
 `revturbine show entitlements`), then whether a rule grants it
 (`explainPlacementDecision()` lists every rule and its outcome). The
 reverse direction matters as much: an entitlement no code ever checks is
@@ -553,7 +553,7 @@ allowlist before anything else.
 A malformed Playbook throws at initialization but is swallowed on
 refresh, leaving the previous config in place. If the app's behavior does
 not match the Playbook you are auditing, confirm which Playbook the SDK
-actually holds (`getExportedConfig()`).
+actually holds (`rt.getPlaybook()`).
 
 ## 7. What the toolchain does not check for you
 
