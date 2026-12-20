@@ -251,9 +251,11 @@ placements at a time.
    Fixed placements are exempt from presentation caps.
 2. **Access Gates** — one for every refusable entitlement, saying what
    the user hit and what to do about it. The highest-value work in the
-   setup; finish all of them before anything else. (Hosted mode covers
-   a skipped one with a generic catch-all — a wasted moment, and
-   flagged in the dashboard.)
+   setup, so finish them before anything else. In local and hosted mode,
+   the Playbook's catch-all `all` can cover a denial when no specific
+   gate payload applies and a plan unlocks the entitlement. Limited access
+   uses its own gate warning when one applies. The dashboard can flag
+   catch-all coverage as an opportunity to add a more specific message.
 3. **Usage / Credit / Seat** — a warning ladder on each metered limit:
    one warning around 80% plus the gate at 100% is a good first setup;
    add a 50–60% informational touch only where the product can carry
@@ -282,10 +284,10 @@ they get is a wasted moment.
 
 ## Pace what RevTurbine initiates
 
-Pacing applies only to the RevTurbine-initiated categories — Usage /
-Credit / Seat, Trials, Conversion / Expansion, Retention. Fixed
-placements and Access Gates are exempt: the user walked into those
-moments, and capping a gate doesn't fix "too many prompts".
+Presentation caps apply to the RevTurbine-initiated categories: Usage /
+Credit / Seat, Trials, Conversion / Expansion and Retention. Dismissible
+Fixed placements still follow their dismissal cooldown. Access Gates
+answer each access attempt without a dismissal cooldown.
 
 - **Repeated identical prompts have diminishing returns.** Starting
   defaults for interruptive surfaces: at most once per session and
