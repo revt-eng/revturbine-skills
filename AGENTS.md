@@ -75,8 +75,9 @@ created under the operating system's temporary directory and are never tracked.
 
 ## Branching (plan 221)
 
-- Branch from `origin/main` in a dedicated external worktree
-  (`pnpm --dir <devkit> worktree add …`); PRs target `main`.
+- Branch from `origin/integration` in a dedicated external worktree
+  (`pnpm --dir <devkit> worktree add … origin/integration`). PRs target
+  `integration`. Deployment promotes the certified pin to `main`.
 - The canonical checkout under `revt-eng/` stays on `main`, clean, and
   fast-forwarded — refresh with `pnpm --dir <devkit> canonical:refresh`;
   never `git checkout -b` inside it.
