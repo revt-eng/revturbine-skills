@@ -60,7 +60,7 @@ Playbook's shape changes, because nothing type-checks raw JSON.
   `useAddons()` hooks in React. These are in the published type
   declarations; the public guides do not cover them yet, so read the
   signatures in the installed package.
-- **Which Playbook is loaded**: `getExportedConfig()`, for diagnostics
+- **Which Playbook is loaded**: `rt.getPlaybook()`, for diagnostics
   only, never to drive what a user sees.
 
 Fix owner: `revturbine-wire-monetization-surfaces`. Default severity:
@@ -73,7 +73,7 @@ app reads; then SDK gap.
 
 ```bash
 rg -n "PlacementController|EntitlementGate|session\.placement\(|session\.entitlement\(" src
-rg -n "<Gate\b|<Slot\b|usePlacement\(|useGatedAction\(|useCan\(|useEntitlement\(" src
+rg -n "<Gate\b|<InlineSlot\b|<OverlaySlot\b|<Slot\b|usePlacement\(|useGatedAction\(|useCan\(|useEntitlement\(" src
 ```
 
 A React app with hits on the first line and none on the second is the
@@ -84,24 +84,27 @@ sign the provider does not wrap the screens that need it.
 
 **Why it matters.** The SDK's components handle what the hand-built layer
 has to get right by hand: which payload answers a gate, impression and
-dismissal reporting, button roles, the rule that a gate never shows a
-dismiss button, and theming from the Playbook's branding. Every bug class
+dismissal reporting, button roles, keeping gated content unavailable after
+the offer closes, and theming from the Playbook's branding. Every bug class
 in a hand-built layer (wrong offer in a slot, a limit consumed by the
 wrong screen, an unreported render) is one the components do not have.
 
 **Intended pattern.**
 
-- **A feature or a region of UI**: wrap it in `<Gate id can>`. Denied
-  users get the gate placement in place of the children, or the
-  `deniedFallback` you supply. Guide:
+- **A feature or a region of UI**: wrap it in `<Gate id can>`. On denial,
+  the SDK tries the entitlement's placement, then the Playbook's catch-all
+  Gate, then its built-in placeholder. Use `deniedFallback` if the app needs
+  a custom placeholder. Guide:
   https://revturbine.com/docs/guides/entitlements/
 - **A click on an action**: `useGatedAction` in React or `gate(action,
-  fn)` on the SDK instance runs the function only when entitled. On
-  denial they render nothing; the result reports that the function did
-  not run and carries the entitlement result, and the app then shows the
-  gate placement for that entitlement. See
+  fn)` on the SDK instance runs the function only when access is allowed.
+  The React provider presents the authored denial modal or a built-in
+  access message, and presents an authored warning toast when limited access
+  allows the action to run. Use the result to check whether the function ran.
+  Headless integrations own their presentation. See
   https://revturbine.com/docs/getting-started/api-overview/
-- **A place where a prompt appears**: `<Slot id>` or `usePlacement()`.
+- **A place where a prompt appears**: `<InlineSlot id>` for the page layout,
+  one root `<OverlaySlot />` for overlays, or `usePlacement()` for custom rendering.
   Guide: https://revturbine.com/docs/guides/placements/
 - **The app's own look**: register a custom slot type through
   `PlacementTypeRegistry` so the SDK still owns the decision, the
@@ -117,7 +120,7 @@ wrong screen, an unreported render) is one the components do not have.
 single call that checks an entitlement at a click, shows the offer, and
 resolves with the user's choice. If the app built a "check, show, wait
 for the answer" layer for that, the finding is: use `useGatedAction` and
-a `<Gate>` or `<Slot>` for the display where the provider can wrap the
+a `<Gate>` for the denied display where the provider can wrap the
 screen, and report the missing one-call form. Do not recommend a larger
 abstraction.
 
@@ -135,16 +138,17 @@ Fix owner: `revturbine-wire-monetization-surfaces` (and
 Cause: integration choice, sometimes forced by an SDK gap or docs gap;
 say which.
 
-## R3. A slot is asked that no placement names as its trigger
+## R3. A requested slot has no authored placement
 
 **Detect.** List the slot ids the app asks for:
 
 ```bash
-rg -n "<Slot[^>]*\bid=|surfaceSlot:\s*\{|usePlacement\(\{" -A3 src
+rg -n "<(InlineSlot|Slot)[^>]*\bid=|surfaceSlot:\s*\{|usePlacement\(\{" -A3 src
 ```
 
-List the slots that placements trigger on, and the declared slots none
-triggers on:
+List the slots named by placement triggers and the declared slots those
+triggers omit. Compare the omitted slots with payload `surface_slot_ids`
+as well:
 
 ```bash
 jq -r '[.placements[].trigger? | select(.type=="surface_render") | .slot_id] | unique | .[]' "$PLAYBOOK"
@@ -160,27 +164,21 @@ const d = sdk.diagnoseSlotInventory();
 console.log(d.configAvailable, d.mountedButUnauthored, d.authoredButUnmounted);
 ```
 
-`mountedButUnauthored` is this finding. A slot id that appears only in a
-gate placement's entitlement trigger is not a finding; that slot is
-answered through the gate.
+`mountedButUnauthored` flags a slot to investigate after config is
+available. Check whether a payload lists the slot and verify its actual
+decision on the installed SDK. Check slots answered by an entitlement
+gate through the gate path (R5).
 
-**Why it matters.** When a placement's trigger names the requested slot,
-only that placement's payloads are considered. When none does, the SDK
-considers every payload whose template and plan match. From SDK 0.19.0 a
-placement marked `slot_default: true` does not narrow an inline slot on
-its own: when the slot default is the only placement whose trigger names
-the slot, every matching payload still competes, and the default shows
-only when nothing else qualifies. A slot that only a slot default names
-is this finding too. The slot then
-shows whatever ranks first, and when that offer reaches a frequency limit
-the next one takes its place, which can be an offer written for a
-different moment entirely, such as a cancellation offer on a Generate
-click.
+**Why it matters.** A slot with broad fallback can show the next eligible
+offer after the intended one reaches its cap. A placement marked
+`slot_default: true` supplies a fallback when nothing else qualifies.
+Check what appears after the cap is reached.
 
-**Intended pattern.** Every slot id the app asks for is named by a
-placement's trigger, or the moment is an entitlement check answered by a
-gate (R5). One placement serving three screens means three placements,
-or one gate, not one trigger and two unnamed slots.
+**Intended pattern.** For an SDK verified to enforce payload slot lists,
+list every intended slot on the payload. An empty or omitted list keeps
+trigger-based behavior. On a version that still uses trigger precedence,
+name the intended slot in its placement trigger. Verify a decision at the
+actual slot before diagnosing missing coverage.
 
 Fix owner: `revturbine-author-playbook`. Default severity: blocking when
 a capped offer can be requested there; otherwise high. Cause: integration
@@ -188,39 +186,39 @@ choice.
 
 ## R4. An offer is accepted in a slot its payload does not list
 
-**Detect.** Find payloads whose slot list goes beyond the slot their
-placement triggers on:
+**Detect.** Find payloads whose nonempty list omits their placement's
+trigger slot. This identifies a case to check, including on Fixed
+placements.
 
 ```bash
 jq -r '.placements[] | (.trigger.slot_id // null) as $t | .payloads[]?
        | select((.surface_slot_ids // []) | length > 0) | select($t != null)
-       | select((.surface_slot_ids - [$t]) | length > 0)
+       | select((.surface_slot_ids | index($t)) == null)
        | "\(.id): lists \(.surface_slot_ids | join(",")); trigger fires on \($t)"' "$PLAYBOOK"
 ```
 
 Then, for each slot the app asks, request a decision as each plan and
 compare the winning output's payload with the slot. Drive the app, or in
 hosted mode run `revturbine evaluate` with `--slot`. A winner whose
-slot list does not include the slot that was asked is the finding.
+nonempty slot list excludes the requested slot is the finding.
 Repeat with any capped offer exhausted (see the screen pass, repeat
 clicks).
 
-**Why it matters.** A payload's slot list reads as "this offer shows
-here and nowhere else". **As of SDK 0.19.0 the SDK does not filter
-candidates by that list.** Only the placement's trigger slot narrows
-them (and, from 0.19.0, not when the only placement naming the slot is
-its slot default; see R3). So the list documents intent without enforcing it, and R3 slots
-receive offers that were never written for them.
+**Why it matters.** An SDK that implements list precedence limits the
+payload to the listed slots, even on Fixed placements. An empty or
+omitted list keeps trigger-based behavior. The published SDK 0.19.3
+still uses the trigger when it conflicts with a Fixed payload's list.
 
-**Intended pattern.** Do not rely on the payload's slot list to keep an
-offer out of a slot. Make each slot's placement name it as the trigger
-(R3). If the app carries its own guard that compares the winning payload
-with the requested slot, record it as a stopgap for an **SDK gap** and
-report the gap; do not ask for the guard to be removed until the SDK
-enforces the list.
+**Intended pattern.** Record the installed version or exact candidate
+revision and reproduce the listed and excluded requests.
+`slot_not_listed` in `explainPlacementDecision()` confirms a slot-list
+exclusion. Use the trigger-based workaround on versions that reproduce
+the old behavior, and keep any existing app guard until the installed
+SDK passes the exclusion check.
 
 Fix owner: `revturbine-author-playbook`, plus a report. Default severity:
-blocking when reproduced on screen. Cause: SDK gap.
+blocking when reproduced on screen. Identify whether the wrong decision
+comes from the installed resolver or the authored Playbook.
 
 ## R5. Frequency limits on an offer that answers a blocked click
 
@@ -271,24 +269,22 @@ failed. Search for the refusal copy and the gate results:
 ```bash
 rg -n -i "insufficient|not enough|upgrade required|limit reached" src
 rg -n "\.ran\b|\.denied\b|deniedFallback|visible" src
-rg -n "<Gate\b" src | rg -v "deniedFallback"
 ```
 
-Then prove it in the app: turn the SDK off, use a plan with no payload
-for that offer, and repeat the click past any cap. A red error line with
-no button is the finding.
+Exercise a denied action with an authored offer, with only the Playbook's
+catch-all, and with no eligible payload. Also test the app's behavior if
+the SDK is unavailable. Record a finding when the user sees no clear
+denial or cannot reach a next step required by the product.
 
 **Why it matters.** The user wanted to do the thing badly enough to
 click. An error with no way to buy is the worst outcome available: no
 action, no sale. It is most visible exactly when RevTurbine is not
 answering.
 
-**Intended pattern.** Every refusal has a default the app owns. Every
-`<Gate>` supplies `deniedFallback`. Every click path that can be refused
-opens the app's own purchase or plans screen when no offer shows. An
-offer improves on the default; it never replaces having one. Also check
-that every plan the app sells has a payload for each blocked-click offer.
-The highest plan is the one most often forgotten.
+**Intended pattern.** Keep the feature blocked and let the React provider
+present the configured Gate or its default denial. Customize the fallback
+when the app calls for different copy or a specific next step. Check plan
+coverage where the Playbook is meant to show a distinct offer by plan.
 
 Fix owner: `revturbine-wire-monetization-surfaces`; missing payloads are
 `revturbine-author-playbook`. Default severity: blocking.
@@ -609,7 +605,7 @@ Fix owner: `revturbine-release-lifecycle`. Default severity: high.
 **Detect.** For each slot id, list every place the app asks for it:
 
 ```bash
-rg -n "SLOTS?(_IDS?)?\.|slot(Id)?:\s*['\"]|<Slot[^>]*\bid=" src
+rg -n "SLOTS?(_IDS?)?\.|slot(Id)?:\s*['\"]|<(InlineSlot|Slot)[^>]*\bid=" src
 ```
 
 Adjust the first alternative to the name of the app's own slot-id

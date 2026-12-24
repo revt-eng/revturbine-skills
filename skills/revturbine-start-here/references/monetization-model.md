@@ -153,9 +153,11 @@ entitlement rule to achieve it.
 
 ## Placements
 
-A **placement** is a moment plus a trigger — the *when*. The moment is an app request for a
-slot, a render, or a scheduled push. The trigger is the condition: a threshold crossed, a
-trial event, an entitlement check refused, a qualifier, or none at all ("always-on").
+A **placement** is a message with an audience, a qualifier and one or more
+payloads. Its **Moment** field says when it may show. An any-safe-moment
+placement can appear on page load or another safe pause. A named-moment
+placement waits for the app, an action wrapper, or RevTurbine to report the
+matching name. Gates evaluate at their own entitlement check.
 
 **Qualifiers are the conditions RevTurbine can derive for itself** — the qualifier list is
 a closed enum, not a place to add app-specific conditions. A condition only the app knows
@@ -163,9 +165,11 @@ a closed enum, not a place to add app-specific conditions. A condition only the 
 
 A placement carries **payloads**. Each payload is specific to an audience (plan and
 segment) and a **surface template**, and holds what is shown: the message, up to five
-**CTAs**, a recommended plan, and any promotion. **Only the first CTA carries an
-actionable path**; the second contributes its label alone, and any beyond that are
-dropped without a validation error. Author accordingly.
+**CTAs**, a recommended plan, and any promotion. Each CTA can carry its own action.
+The decision output preserves the CTA list in authored order. Built-in modal,
+in-page card, banner, and toast renderers can show the full list, with the primary
+button first and link actions below. The legacy single-button renderer uses the
+primary CTA, or the first CTA when none is primary.
 
 A **CTA path** is an intent — open checkout, view plans, contact sales, book a demo, open
 another placement — and nothing more: **RevTurbine supplies the intent, the application
@@ -189,26 +193,23 @@ after creation.** Getting the category wrong means authoring a new placement.
 
 | Category | Initiated by | Fires when | Example |
 |---|---|---|---|
-| Fixed | App | The app renders that surface | Header upgrade button, plans page |
+| Fixed | App | Its inline slot evaluates, or the root overlay evaluates a matching Moment | Header upgrade button, cancel-save modal |
 | Access Gates | App (user-prompted) | An entitlement check returns denied or limited | "Upgrade to unlock AI Export" |
 | Usage / Credit / Seat | RevTurbine | A threshold is crossed | "80% of storage used" |
 | Trials | RevTurbine | A trial lifecycle event | "Trial ends in 3 days" |
 | Conversion / Expansion (Other) | RevTurbine | A qualifier matches | Seasonal promo, invite a teammate |
 | Retention | RevTurbine | A qualifier matches | Payment failed, at-risk re-engagement |
 
-A cancel-save offer is **Fixed, not Retention** — the user clicked cancel, so the app
-initiates it at a cancel-flow slot. The same holds for anything else the user walks into.
+For a cancel-save offer, author a Fixed placement on `cancel_clicked` with
+a modal in the root overlay. The app sends that moment when cancellation starts.
+On SDKs that enforce payload slot lists, a nonempty `surface_slot_ids` list is
+the complete slot target for that payload. An empty or omitted list falls back
+to the placement's slot.
 
-A refused entitlement check does not display anything by itself: the `<Gate>` component
-resolves and renders the configured gate placement automatically, while an imperative check
-requires the app to request the placement for that entitlement as a second step. Where a
-denied entitlement has no Access Gate placement of its own, a **catch-all default gate**
-fires with generic copy — in hosted mode; the catch-all lives server-side, so local mode
-has none and the gate component's static fallback is the backstop. Author specific gates
-either way: generic copy converts poorly.
-
-App-initiated placements fire whenever their condition is met. RevTurbine-initiated ones
-are scheduled and paced.
+A content Gate or browser action gate resolves its own entitlement's
+placement. The local resolver can fall back to the Playbook's `all` gate for
+an eligible denial in either integration mode. Use one catch-all and add
+specific gates where the choice of message matters.
 
 ## Surfaces — three different things
 
@@ -232,16 +233,15 @@ usable in that state.
 
 ## How a decision resolves
 
-**What starts it.** The app requests a slot or checks an entitlement, or RevTurbine
-schedules an outbound push.
+**What starts it.** The inline slots can re-evaluate when state changes.
+The root overlay evaluates on moments, including page load. A Gate answers
+the access attempt independently.
 
-**Which payloads are candidates.** A placement qualifies when its trigger condition is met,
-or it is always-on. Within it, a payload is a candidate when the user sits inside its plan
-and segment targeting *and* its surface template belongs to the surface type the slot
-declared. Fail any of these and the payload is out.
+**Which payloads are candidates.** Check the qualifier, moment, plan,
+segment, slot targeting and template compatibility.
 
-**Whether policy allows delivery.** Caps, cooldowns and suppressions are applied — see the
-next section. Fixed placements and Access Gates skip this stage.
+**Whether policy allows delivery.** Check caps, dismissal cooldowns and
+reminder windows for the applicable category.
 
 **Which candidate wins.** Contention only arises when two placements would occupy the same
 surface slot for the same user — placements on different surfaces fire independently.
@@ -271,21 +271,18 @@ respective surfaces.
 
 Pacing is layered, and the layers apply differently by category.
 
-- **Per-payload caps** — how often this payload may reach one user, per session, day,
-  week, month or lifetime, plus a cooldown after dismissal. These apply to Usage / Credit
-  / Seat, Trials, Conversion / Expansion and Retention payloads.
-- **Overall cap rules** — a budget across a group of surface templates or slots, so
-  unrelated nudges cannot stack. **These apply only to the Conversion / Expansion and
-  Retention categories.**
+- **Per-payload caps** limit how often a payload reaches one user. They
+  apply to Usage / Credit / Seat, Trials, Conversion / Expansion and Retention.
+- **Overall caps** limit presentations across templates or slots for
+  Conversion / Expansion and Retention.
+- **Dismissal cooldowns** apply to dismissible payloads, including Fixed.
+  The default is seven days for any safe moment and zero for a named moment.
+  An explicit zero also allows the placement to show on its next eligible
+  evaluation. A snooze uses its own reminder window.
 
-**Fixed placements and Access Gates are exempt from both.** You cannot pace a gate, and
-should not try.
-
-A dismissal is the user saying no. The payload-level cooldown after one defaults to seven
-days; a tenant-level fallback (`default_dismiss_cooldown_hours`) covers payloads that
-carry no value of their own. A cap of zero, or a cooldown longer than its own cap period,
-disables the payload without saying so — to take a payload out of rotation, set its
-status to `paused` instead.
+Access Gates answer each access attempt and have no dismissal cooldown.
+See the [Placements guide](https://revturbine.com/docs/guides/placements/)
+for the settings.
 
 ## User context — what the application supplies
 
@@ -303,7 +300,7 @@ RevTurbine decides for a specific user and knows only what the app tells it.
 **The Playbook and the application must agree.** A segment predicate on a trait the app
 never sends can never match, and a usage limit whose balance is never reported is never
 enforced. Playbooks are often authored before the wiring exists, and that is fine — record
-what the app must supply (trait keys, balance keys, slot ids) as part of the authoring
+what the app must supply (trait keys, balance keys, slot ids, moment names) as part of the authoring
 output so the wiring step implements it, and treat anything not yet wired as not yet live.
 
 RevTurbine does not meter usage today — the customer counts and reports it. An opt-in

@@ -74,7 +74,7 @@ before you start its pass:
   `@revturbine/sdk` and `@revturbine/sdk/headless` and every call on the
   SDK instance. Then list what it does not use. An app that imports only
   the provider and the headless placement controller, and none of
-  `<Gate>`, `<Slot>`, the hooks, checkout tagging or the plan and add-on
+  `<Gate>`, `<InlineSlot>`, `<OverlaySlot />`, the hooks, checkout tagging or plan and add-on
   lookups, has told you where to look.
 - **Measure the integration layer.** Count the lines of app code that
   exist only to talk to RevTurbine. A thin integration is a provider
@@ -89,7 +89,7 @@ Work through `references/rules-pass.md` in order. In brief:
 |---|---|---|
 | R1 | App code reads the Playbook file for buttons, packs, prices or plans | Imports of the Playbook JSON outside the provider mount |
 | R2 | The headless controller paired with the app's own dialog | `PlacementController` or `EntitlementGate` in a React app |
-| R3 | A slot is asked that no placement names as its trigger | The slot inventory diagnostic; the Playbook's triggers |
+| R3 | A requested slot has no authored placement | The slot inventory, payload lists and triggers against the running SDK |
 | R4 | An offer is accepted in a slot its payload does not list | Payload slot lists against the slots the app asks |
 | R5 | Frequency limits on an offer that answers a blocked click | Caps on payloads requested from click handlers |
 | R6 | A blocked action can end on a bare error | The branch where the check denies and nothing shows |

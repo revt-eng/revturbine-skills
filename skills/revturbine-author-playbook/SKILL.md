@@ -114,8 +114,8 @@ deserves the human's business judgement rather than yours).
 ## Step 3 — Author the draft
 
 The conversion moment your human confirmed in Step 2 becomes a real
-placement: the **trigger** is that moment, the **content** is what the user
-sees, and the **CTA** is where it sends them.
+placement. The **Moment** field sets when it may show, the **content** says
+what the user sees, and the **CTA** determines what happens next.
 
 A rough order helps, since later objects reference earlier ones: **plans →
 entitlements → segments → entitlement rules → trials → placements, payloads +
@@ -126,17 +126,20 @@ earlier one, so iteration is required. For every object: get the shape from
 data-quality rules that keep a Playbook demo-clean and launch-safe), and keep
 handles stable and readable — the app's code will reference them.
 
-**Slot ids come from the app, not from you.** A Fixed placement can only show
-at a slot id the app already renders, so target the ids recorded in
-`revturbine-playbook-notes.md` (and confirm them against the app's slots where
-you can see the code). If the moment you need has no slot, add it to the notes
-as an app to-do and hand off to **`revturbine-wire-monetization-surfaces`** —
-an invented id points at nothing, the placement never shows, and nothing
-reports it.
+**Use slot ids and moments the app already sends.** Read the Studio's
+discovered inventory, the app code, or `revturbine-playbook-notes.md`.
+Use **Any safe moment** for a general placement, or select a **Named
+moment** when it should wait for an event such as `cancel_clicked`. If the
+app still needs to send the moment or mount the slot, record its name and
+meaning in the notes and hand it to `revturbine-wire-monetization-surfaces`.
 
-Three rules from the reference worth repeating. First, **grant, don't deny**:
-access exists only where a rule grants it (no matching rule → denied), and
-where several rules match, the most permissive one wins. Gate by granting on
+**Include one catch-all Access Gate.** Use the reserved entitlement handle
+`all` and keep audience variants in its payloads. Keep specific gates for
+features that need their own explanation.
+
+Three rules from the reference worth repeating. First, **grant access** on
+the applicable plans. Access exists only where a rule grants it. When several
+rules match, the most permissive one wins. Gate by granting on
 the tiers that do have the feature. An explicit `enabled: false` feature rule
 denies exactly as absence does — prefer absence (the dashboard renders such a
 rule as granted). Second, **non-public tiers route to

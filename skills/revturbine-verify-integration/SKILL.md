@@ -67,7 +67,8 @@ tenant (`revturbine whoami`).
 Then inventory the app's side of every name: entitlement handles checked
 (`rt.can()`, `useCan()`, `<Gate can>`, `rt.gate()`, and the backend's own
 check),
-slot ids rendered (`<Slot id>`, `usePlacement()`), trait keys and usage
+slot ids rendered (`<InlineSlot id>`, the root `<OverlaySlot />`, or
+`usePlacement()`), moment names sent by `rt.moment()` and action wrappers, trait keys and usage
 keys the app reports (`identify()`, `setUserContext()`, `update()`),
 event names it fires (`rt.track()`), and the CTA resolver map. This
 inventory is one side of every check below.
@@ -174,8 +175,8 @@ self-contained; item 7 is the checklist in appendix 9. Report per group even whe
    appendix 9 against the codebase.
 
 Offline validation (`revturbine validate <file>`) checks the Playbook's
-shape, not its coherence, and nothing in the toolchain reads the app's
-code. **Cross-references are yours to walk** — see appendix 7.
+shape and rules that can be evaluated from the file. Use the app
+inventory to check references to code — see appendix 7.
 
 ## Prove decisions at the boundaries
 
@@ -289,7 +290,7 @@ the first and last conditions are a manual comparison instead; the rest read
 the same. Published development failure banners and theme warnings were fixed
 in **0.8.9**. On earlier 0.8.x releases, rely on the structured probe rather
 than an absent banner or warning; the probe is also available in production.
-The current skill guidance and package gate are verified against **0.9.2**.
+Read the installed SDK version and use its exported types to verify the calls below.
 
 ## If you get stuck
 
@@ -343,7 +344,7 @@ source.
 | `getEntitlements()` | Every entitlement result resolved so far, keyed by handle. |
 | `getTelemetryCounters()` | `{ sent, failed, dropped, redacted }`. **A non-zero `failed` is the only visible trace of a rejected ingest key or a blocked origin.** |
 | `validateUiPathResolvers()` | CTA action-type coverage, with structured issues. RevTurbine supplies the intent and the app executes it, so an authored type with no resolver is a dead button. |
-| `getExportedConfig()` | The Playbook the SDK actually loaded — check this rather than assuming the file on disk is what the app is running. |
+| `rt.getPlaybook()` | The Playbook snapshot loaded by the mounted SDK, or `undefined` if none is available. |
 | `getUserContext()` | The resolved identity the decisions are running against. |
 | `getTrialStatus()` | The trial state the decisions see. Trial triggers gate on this, and the app supplies it — see appendix 8. |
 | `<PlacementDecisionInspector>` | Renders the explain output visually. Good for showing your human a finding rather than describing it. |
@@ -447,18 +448,44 @@ rather than an error. Grep the client bundle for the secret.
 the Playbook never defines, and a handle the Playbook defines that no
 rule grants, **produce the same denial with the same reason** — the
 reason code alone cannot tell a typo from an ungranted entitlement.
-Resolve it by checking the handle exists (`getExportedConfig()` or
+Resolve it by checking the handle exists (`rt.getPlaybook()` or
 `revturbine show entitlements`), then whether a rule grants it
 (`explainPlacementDecision()` lists every rule and its outcome). The
 reverse direction matters as much: an entitlement no code ever checks is
 either dead config or a gate someone forgot to wire.
 
-**Slot ids, both directions.** A slot id in the code that no placement
-targets may not render empty — verify what the slot actually renders
-rather than assuming nothing appears. A placement targeting a slot no
-code renders **can never show**, and nothing reports this; there is no
-probe, so walk the Playbook's placement triggers against your inventory
-of rendered slots.
+**Gate coverage.** For each content or action gate, match the checked
+entitlement to an authored Access Gate or to the eligible local catch-all
+(`all`) for denials. Exercise allowed and denied cases. Flag a gate that
+only reaches the built-in placeholder as missing authored coverage.
+
+**Action-only gates.** Tie the call-site inventory to the app revision and
+environment you are auditing. Trace wrappers and dynamically passed
+entitlements before classifying a handle as action-only. A mounted-slot
+probe covers the mounts observed in that run. Mark action-only coverage
+unverified if a relevant path or handle is unresolved. When the full
+inventory shows only action gates for an entitlement, warn if the
+placement reached on denial has no modal payload, or if its authored
+limited warning uses a surface other than a toast. Cite the call sites
+and the placement in the finding.
+
+**Moment coverage.** Match every named placement trigger to an app call,
+an action wrapper's completion, or a RevTurbine-emitted moment. For example,
+verify `cancel_clicked` in app code and `<placement>_dismissed` against
+its source placement. Check app-supplied names against the installed
+SDK's reserved platform names and report collisions. SDK-emitted names do
+not need app call sites.
+
+**Slot ids, both directions.** Check what each requested slot renders.
+Compare the payload's `surface_slot_ids` and the placement trigger with
+the running SDK's decision. When that version enforces
+payload lists, `slot_not_listed` in `explainPlacementDecision()` confirms
+an exclusion. A Fixed placement can name the requested slot in its
+trigger while its nonempty payload list excludes that slot. Record the
+installed version or exact candidate revision. Use
+`diagnoseSlotInventory()` to compare authored slots with observed mounts.
+For routes and states outside that run, compare payload lists and triggers
+with the app's slot inventory.
 
 **Surface templates.** A mismatch yields `no_candidates_for_template` and
 nothing renders. An **unrecognized** template is worse: it resolves to a
@@ -530,7 +557,7 @@ allowlist before anything else.
 A malformed Playbook throws at initialization but is swallowed on
 refresh, leaving the previous config in place. If the app's behavior does
 not match the Playbook you are auditing, confirm which Playbook the SDK
-actually holds (`getExportedConfig()`).
+actually holds (`rt.getPlaybook()`).
 
 ## 7. What the toolchain does not check for you
 

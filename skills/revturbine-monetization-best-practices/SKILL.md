@@ -246,13 +246,16 @@ and 6 are optimization passes added after launch**, one or two
 placements at a time.
 
 1. **Fixed** — the persistent entry points: the header upgrade action
-   and the in-app plans page. They fire whenever their slot renders and
-   are never capped.
+   and the in-app plans page. Use an inline slot for persistent UI. For an
+   overlay after a user action, choose a named moment such as `cancel_clicked`.
+   Fixed placements are exempt from presentation caps.
 2. **Access Gates** — one for every refusable entitlement, saying what
    the user hit and what to do about it. The highest-value work in the
-   setup; finish all of them before anything else. (Hosted mode covers
-   a skipped one with a generic catch-all — a wasted moment, and
-   flagged in the dashboard.)
+   setup, so finish them before anything else. In local and hosted mode,
+   the Playbook's catch-all `all` can cover a denial when no specific
+   gate payload applies and a plan unlocks the entitlement. Limited access
+   uses its own gate warning when one applies. The dashboard can flag
+   catch-all coverage as an opportunity to add a more specific message.
 3. **Usage / Credit / Seat** — a warning ladder on each metered limit:
    one warning around 80% plus the gate at 100% is a good first setup;
    add a 50–60% informational touch only where the product can carry
@@ -281,10 +284,10 @@ they get is a wasted moment.
 
 ## Pace what RevTurbine initiates
 
-Pacing applies only to the RevTurbine-initiated categories — Usage /
-Credit / Seat, Trials, Conversion / Expansion, Retention. Fixed
-placements and Access Gates are exempt: the user walked into those
-moments, and capping a gate doesn't fix "too many prompts".
+Presentation caps apply to the RevTurbine-initiated categories: Usage /
+Credit / Seat, Trials, Conversion / Expansion and Retention. Dismissible
+Fixed placements still follow their dismissal cooldown. Access Gates
+answer each access attempt without a dismissal cooldown.
 
 - **Repeated identical prompts have diminishing returns.** Starting
   defaults for interruptive surfaces: at most once per session and
@@ -297,11 +300,12 @@ moments, and capping a gate doesn't fix "too many prompts".
   Expansion placement carry a second voice (an overage-vs-upgrade case,
   an offer) rather than repeating the warning.
 - **A dismissal is an answer.** After dismissal or repeated exposure,
-  extend the cooldown or change the message or offer. RevTurbine
-  enforces the mechanics: dismissing or clicking starts the cooldown,
-  converting retires the payload, and "remind me later" re-asks when
-  the user chose. The only same-session follow-up to a "no" is a
-  *different* offer.
+  extend the cooldown or change the message or offer. Only a dismissal
+  starts the configured cooldown where the placement supports it. A CTA
+  that opens an action records a click. "Remind me later" uses its own
+  window. After conversion, the current user state and targeting determine
+  whether the placement still qualifies. The only same-session follow-up
+  to a "no" is a *different* offer.
 - **Ask after action, not on arrival.** Prompts at a workflow seam —
   task completed, limit met, feature discovered — convert; prompts on
   page-load train dismissal.

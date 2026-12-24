@@ -484,7 +484,7 @@ swap.
 
 ## Where to go next
 
-- **Gate features and place monetization surfaces** —
+- **Gate features, place monetization surfaces, or add named moments** —
   `revturbine-wire-monetization-surfaces`, which also fills in the real
   `uiPathResolvers` bodies.
 - **Author a real Playbook** — `revturbine-author-playbook`.
